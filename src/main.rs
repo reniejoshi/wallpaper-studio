@@ -1,6 +1,6 @@
 use eframe::{
     App, Frame,
-    egui::{CentralPanel, Color32, ColorImage, TextureHandle, Ui},
+    egui::{CentralPanel, Color32, ColorImage, TextureHandle, TextureOptions, Ui},
 };
 #[cfg(not(target_arch = "wasm32"))]
 use eframe::{NativeOptions, run_native};
@@ -18,7 +18,19 @@ impl App for WallpaperApp {
     fn ui(&mut self, ui: &mut Ui, _frame: &mut Frame) {
         CentralPanel::default().show(ui, |ui| {
             ui.heading("Wallpaper Studio");
-            ui.label("Hello, world!");
+
+            if self.texture.is_none() {
+                let image = generate_gradien(480, 270);
+                self.texture = Some(ui.ctx().load_texture(
+                    "wallpaper",
+                    image,
+                    TextureOptions::LINEAR,
+                ));
+            }
+
+            if let Some(texture) = &self.texture {
+                ui.image((texture.id(), ui.available_size()));
+            }
         });
     }
 }
