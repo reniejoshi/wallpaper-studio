@@ -9,6 +9,7 @@ use eframe::{WebOptions, WebRunner, wasm_bindgen::JsCast};
 use image::{ImageFormat, RgbaImage};
 #[cfg(target_arch = "wasm32")]
 use js_sys::{Array, Uint8Array};
+use noise::{NoiseFn, Perlin};
 #[cfg(not(target_arch = "wasm32"))]
 use std::fs::write;
 use std::io::Cursor;
@@ -134,14 +135,27 @@ fn generate_gradient(
     start_color: Color32,
     end_color: Color32,
 ) -> ColorImage {
+    let perlin = Perlin::new(seed as u32);
     let mut pixels = Vec::with_capacity(w * h);
+    let warp = 0.8;
 
     for y in 0..h {
-        let v = (y as f32 / h as f32) * scale;
+        let v = (y as f64 / h as f64) * scale as f64;
         for x in 0..w {
-            let u = (x as f32 / w as f32) * scale;
-            let t = (((u + seed).sin() + (v + seed).cos() + (u + v).sin()) / 3.0 + 1.0) * 0.5;
-            pixels.push(start_color.lerp_to_gamma(end_color, t));
+            let u = (x as f64 / w as f64) * scale as f64;
+            let wx = fractal_brownian_motion(&perlin, u, v, 4) * warp;
+            let wy = fractal_brownian_motion(&perlin, u + 5.2, v + 1.3, 4) * warp;
+            let n = fractal_brownian_motion(&perlin, u + wx, v + wy, 4);
+
+            let dither = (((x.wrapping_mul(1973))
+                .wrapping_add(y.wrapping_mul(9277))
+                .wrapping_add((seed as usize).wrapping_mul(26699)))
+                & 7) as f32
+                / 255.0
+                - (3.5 / 255.0);
+
+            let t = (((n + 1.0) * 0.5) as f32 + dither).clamp(0.0, 1.0);
+            pixels.push(start_color.lerp_to_gamma(end_color, t as f32));
         }
     }
     ColorImage::new([w, h], pixels)
@@ -184,4 +198,19 @@ fn download_png(bytes: &[u8], filename: &str) {
 #[cfg(not(target_arch = "wasm32"))]
 fn download_png(bytes: &[u8], filename: &str) {
     write(filename, bytes).unwrap();
+}
+
+fn fractal_brownian_motion(perlin: &Perlin, x: f64, y: f64, octaves: u32) -> f64 {
+    let mut total = 0.0;
+    let mut frequency = 1.0;
+    let mut amplitude = 1.0;
+    let mut max_amplitude = 0.0;
+    for _ in 0..octaves {
+        total += perlin.get([x * frequency, y * frequency]) * amplitude;
+        max_amplitude += amplitude;
+        amplitude *= 0.5;
+        frequency *= 2.0;
+    }
+
+    total / max_amplitude
 }
