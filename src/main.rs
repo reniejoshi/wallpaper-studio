@@ -51,7 +51,7 @@ impl App for WallpaperApp {
                 || end_color_changed
                 || self.texture.is_none()
             {
-                let image = generate_gradien(
+                let image = generate_gradient(
                     480,
                     270,
                     self.scale,
@@ -105,7 +105,7 @@ fn main() {
     );
 }
 
-fn generate_gradien(
+fn generate_gradient(
     w: usize,
     h: usize,
     scale: f32,
