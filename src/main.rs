@@ -24,6 +24,8 @@ struct WallpaperApp {
     start_color: Color32,
     end_color: Color32,
     texture: Option<TextureHandle>,
+    warp: f32,
+    octaves: u32,
 }
 
 impl Default for WallpaperApp {
@@ -34,6 +36,8 @@ impl Default for WallpaperApp {
             start_color: Color32::from_rgb(24, 24, 37),
             end_color: Color32::from_rgb(180, 190, 254),
             texture: Default::default(),
+            warp: 0.8,
+            octaves: 4,
         }
     }
 }
@@ -67,6 +71,8 @@ impl App for WallpaperApp {
                     self.seed,
                     self.start_color,
                     self.end_color,
+                    self.warp as f64,
+                    self.octaves,
                 );
                 self.texture = Some(ui.ctx().load_texture(
                     "wallpaper",
@@ -83,6 +89,8 @@ impl App for WallpaperApp {
                     self.seed,
                     self.start_color,
                     self.end_color,
+                    self.warp as f64,
+                    self.octaves,
                 );
                 let png_bytes = encode_png(&high_resolution_image);
                 download_png(&png_bytes, "wallpaper-1080p.png");
@@ -134,18 +142,19 @@ fn generate_gradient(
     seed: f32,
     start_color: Color32,
     end_color: Color32,
+    warp: f64,
+    octaves: u32,
 ) -> ColorImage {
     let perlin = Perlin::new(seed as u32);
     let mut pixels = Vec::with_capacity(w * h);
-    let warp = 0.8;
 
     for y in 0..h {
         let v = (y as f64 / h as f64) * scale as f64;
         for x in 0..w {
             let u = (x as f64 / w as f64) * scale as f64;
-            let wx = fractal_brownian_motion(&perlin, u, v, 4) * warp;
-            let wy = fractal_brownian_motion(&perlin, u + 5.2, v + 1.3, 4) * warp;
-            let n = fractal_brownian_motion(&perlin, u + wx, v + wy, 4);
+            let wx = fractal_brownian_motion(&perlin, u, v, octaves) * warp;
+            let wy = fractal_brownian_motion(&perlin, u + 5.2, v + 1.3, octaves) * warp;
+            let n = fractal_brownian_motion(&perlin, u + wx, v + wy, octaves);
 
             let dither = (((x.wrapping_mul(1973))
                 .wrapping_add(y.wrapping_mul(9277))
