@@ -42,7 +42,15 @@ impl App for WallpaperApp {
                 .add(Slider::new(&mut self.seed, 0.0..=100.0).text("seed"))
                 .changed();
 
-            if scale_changed || seed_changed || self.texture.is_none() {
+            let start_color_changed = ui.color_edit_button_srgba(&mut self.start_color).changed();
+            let end_color_changed = ui.color_edit_button_srgba(&mut self.end_color).changed();
+
+            if scale_changed
+                || seed_changed
+                || start_color_changed
+                || end_color_changed
+                || self.texture.is_none()
+            {
                 let image = generate_gradien(
                     480,
                     270,
