@@ -18,6 +18,34 @@ use wasm_bindgen_futures::spawn_local;
 #[cfg(target_arch = "wasm32")]
 use web_sys::{Blob, BlobPropertyBag, HtmlAnchorElement, HtmlCanvasElement, Url, window};
 
+const PRESETS: &[(&str, Color32, Color32)] = &[
+    (
+        "Catppuccin",
+        Color32::from_rgb(24, 24, 37),
+        Color32::from_rgb(180, 190, 254),
+    ),
+    (
+        "Tokyo Night",
+        Color32::from_rgb(26, 27, 38),
+        Color32::from_rgb(122, 162, 247),
+    ),
+    (
+        "Nord",
+        Color32::from_rgb(46, 52, 64),
+        Color32::from_rgb(136, 192, 208),
+    ),
+    (
+        "Rosé Pine",
+        Color32::from_rgb(25, 23, 36),
+        Color32::from_rgb(235, 188, 186),
+    ),
+    (
+        "Gruvbox",
+        Color32::from_rgb(40, 40, 40),
+        Color32::from_rgb(215, 153, 33),
+    ),
+];
+
 struct WallpaperApp {
     scale: f32,
     seed: f32,
@@ -58,6 +86,18 @@ impl App for WallpaperApp {
             let start_color_changed = ui.color_edit_button_srgba(&mut self.start_color).changed();
             let end_color_changed = ui.color_edit_button_srgba(&mut self.end_color).changed();
 
+            let mut preset_changed = false;
+            ui.horizontal(|ui| {
+                ui.label("Presets:");
+                for &(name, start_color, end_color) in PRESETS {
+                    if ui.button(name).clicked() {
+                        self.start_color = start_color;
+                        self.end_color = end_color;
+                        preset_changed = true;
+                    }
+                }
+            });
+
             let warp_changed = ui
                 .add(Slider::new(&mut self.warp, 0.0..=3.0).text("warp"))
                 .changed();
@@ -69,6 +109,7 @@ impl App for WallpaperApp {
                 || seed_changed
                 || start_color_changed
                 || end_color_changed
+                || preset_changed
                 || warp_changed
                 || octaves_changed
                 || self.texture.is_none()
