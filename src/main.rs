@@ -58,10 +58,19 @@ impl App for WallpaperApp {
             let start_color_changed = ui.color_edit_button_srgba(&mut self.start_color).changed();
             let end_color_changed = ui.color_edit_button_srgba(&mut self.end_color).changed();
 
+            let warp_changed = ui
+                .add(Slider::new(&mut self.warp, 0.0..=3.0).text("warp"))
+                .changed();
+            let octaves_changed = ui
+                .add(Slider::new(&mut self.octaves, 1..=6).text("octaves"))
+                .changed();
+
             if scale_changed
                 || seed_changed
                 || start_color_changed
                 || end_color_changed
+                || warp_changed
+                || octaves_changed
                 || self.texture.is_none()
             {
                 let image = generate_gradient(
