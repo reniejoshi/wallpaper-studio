@@ -3381,6 +3381,8 @@ name = "wallpaper-studio"
 version = "0.1.0"
 dependencies = [
  "eframe",
+ "image",
+ "js-sys",
  "wasm-bindgen-futures",
  "web-sys",
 ]
