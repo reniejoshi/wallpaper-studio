@@ -1,6 +1,6 @@
 use eframe::{
     App, Frame,
-    egui::{CentralPanel, Color32, ColorImage, TextureHandle, TextureOptions, Ui},
+    egui::{CentralPanel, Color32, ColorImage, Slider, TextureHandle, TextureOptions, Ui},
 };
 #[cfg(not(target_arch = "wasm32"))]
 use eframe::{NativeOptions, run_native};
@@ -30,7 +30,11 @@ impl App for WallpaperApp {
         CentralPanel::default().show(ui, |ui| {
             ui.heading("Wallpaper Studio");
 
-            if self.texture.is_none() {
+            let scale_changed = ui
+                .add(Slider::new(&mut self.scale, 0.0..=100.0).text("scale"))
+                .changed();
+
+            if scale_changed || self.texture.is_none() {
                 let image = generate_gradien(480, 270, self.scale, self.seed);
                 self.texture = Some(ui.ctx().load_texture(
                     "wallpaper",
