@@ -44,7 +44,7 @@ impl App for WallpaperApp {
             ui.heading("Wallpaper Studio");
 
             let scale_changed = ui
-                .add(Slider::new(&mut self.scale, 0.0..=100.0).text("scale"))
+                .add(Slider::new(&mut self.scale, 0.0..=30.0).text("scale"))
                 .changed();
 
             let seed_changed = ui
