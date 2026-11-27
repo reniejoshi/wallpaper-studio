@@ -34,7 +34,11 @@ impl App for WallpaperApp {
                 .add(Slider::new(&mut self.scale, 0.0..=100.0).text("scale"))
                 .changed();
 
-            if scale_changed || self.texture.is_none() {
+            let seed_changed = ui
+                .add(Slider::new(&mut self.seed, 0.0..=100.0).text("seed"))
+                .changed();
+
+            if scale_changed || seed_changed || self.texture.is_none() {
                 let image = generate_gradien(480, 270, self.scale, self.seed);
                 self.texture = Some(ui.ctx().load_texture(
                     "wallpaper",
