@@ -1,6 +1,6 @@
 use eframe::{
     App, Frame,
-    egui::{CentralPanel, Ui},
+    egui::{CentralPanel, TextureHandle, Ui},
 };
 #[cfg(not(target_arch = "wasm32"))]
 use eframe::{NativeOptions, run_native};
@@ -9,7 +9,10 @@ use eframe::{WebOptions, WebRunner, wasm_bindgen::JsCast};
 use wasm_bindgen_futures::spawn_local;
 use web_sys::{HtmlCanvasElement, window};
 
-struct WallpaperApp;
+#[derive(Default)]
+struct WallpaperApp {
+    texture: Option<TextureHandle>,
+}
 
 impl App for WallpaperApp {
     fn ui(&mut self, ui: &mut Ui, _frame: &mut Frame) {
@@ -36,7 +39,7 @@ fn main() {
             .start(
                 canvas,
                 WebOptions::default(),
-                Box::new(|_cc| Ok(Box::new(WallpaperApp))),
+                Box::new(|_cc| Ok(Box::new(WallpaperApp::default()))),
             )
             .await
             .expect("eframe failed to start :(");
@@ -48,6 +51,6 @@ fn main() {
     let _ = run_native(
         "Wallpaper Studio",
         NativeOptions::default(),
-        Box::new(|_cc| Ok(Box::new(WallpaperApp))),
+        Box::new(|_cc| Ok(Box::new(WallpaperApp::default()))),
     );
 }
