@@ -1,6 +1,6 @@
 use eframe::{
     App, Frame,
-    egui::{CentralPanel, TextureHandle, Ui},
+    egui::{CentralPanel, Color32, ColorImage, TextureHandle, Ui},
 };
 #[cfg(not(target_arch = "wasm32"))]
 use eframe::{NativeOptions, run_native};
@@ -53,4 +53,17 @@ fn main() {
         NativeOptions::default(),
         Box::new(|_cc| Ok(Box::new(WallpaperApp::default()))),
     );
+}
+
+fn generate_gradien(w: usize, h: usize) -> ColorImage {
+    let mut pixels = Vec::with_capacity(w * h);
+
+    for y in 0..h {
+        let v = y as f32 / h as f32;
+        for x in 0..w {
+            let u = x as f32 / w as f32;
+            pixels.push(Color32::from_rgb((u * 255.0) as u8, (v * 255.0) as u8, 200));
+        }
+    }
+    ColorImage::new([w, h], pixels)
 }
