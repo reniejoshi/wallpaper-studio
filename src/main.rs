@@ -9,9 +9,20 @@ use eframe::{WebOptions, WebRunner, wasm_bindgen::JsCast};
 use wasm_bindgen_futures::spawn_local;
 use web_sys::{HtmlCanvasElement, window};
 
-#[derive(Default)]
 struct WallpaperApp {
+    scale: f32,
+    seed: f32,
     texture: Option<TextureHandle>,
+}
+
+impl Default for WallpaperApp {
+    fn default() -> Self {
+        Self {
+            scale: 6.0,
+            seed: 1.0,
+            texture: Default::default(),
+        }
+    }
 }
 
 impl App for WallpaperApp {
@@ -20,7 +31,7 @@ impl App for WallpaperApp {
             ui.heading("Wallpaper Studio");
 
             if self.texture.is_none() {
-                let image = generate_gradien(480, 270);
+                let image = generate_gradien(480, 270, self.scale, self.seed);
                 self.texture = Some(ui.ctx().load_texture(
                     "wallpaper",
                     image,
@@ -67,14 +78,17 @@ fn main() {
     );
 }
 
-fn generate_gradien(w: usize, h: usize) -> ColorImage {
+fn generate_gradien(w: usize, h: usize, scale: f32, seed: f32) -> ColorImage {
     let mut pixels = Vec::with_capacity(w * h);
+    let start_color = Color32::from_rgb(24, 24, 37);
+    let end_color = Color32::from_rgb(180, 190, 254);
 
     for y in 0..h {
-        let v = y as f32 / h as f32;
+        let v = (y as f32 / h as f32) * scale;
         for x in 0..w {
-            let u = x as f32 / w as f32;
-            pixels.push(Color32::from_rgb((u * 255.0) as u8, (v * 255.0) as u8, 200));
+            let u = (x as f32 / w as f32) * scale;
+            let t = (((u + seed).sin() + (v + seed).cos() + (u + v).sin()) / 3.0 + 1.0) * 0.5;
+            pixels.push(start_color.lerp_to_gamma(end_color, t));
         }
     }
     ColorImage::new([w, h], pixels)
