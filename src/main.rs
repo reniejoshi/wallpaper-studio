@@ -12,6 +12,8 @@ use web_sys::{HtmlCanvasElement, window};
 struct WallpaperApp {
     scale: f32,
     seed: f32,
+    start_color: Color32,
+    end_color: Color32,
     texture: Option<TextureHandle>,
 }
 
@@ -20,6 +22,8 @@ impl Default for WallpaperApp {
         Self {
             scale: 6.0,
             seed: 1.0,
+            start_color: Color32::from_rgb(24, 24, 37),
+            end_color: Color32::from_rgb(180, 190, 254),
             texture: Default::default(),
         }
     }
@@ -39,7 +43,14 @@ impl App for WallpaperApp {
                 .changed();
 
             if scale_changed || seed_changed || self.texture.is_none() {
-                let image = generate_gradien(480, 270, self.scale, self.seed);
+                let image = generate_gradien(
+                    480,
+                    270,
+                    self.scale,
+                    self.seed,
+                    self.start_color,
+                    self.end_color,
+                );
                 self.texture = Some(ui.ctx().load_texture(
                     "wallpaper",
                     image,
@@ -86,10 +97,15 @@ fn main() {
     );
 }
 
-fn generate_gradien(w: usize, h: usize, scale: f32, seed: f32) -> ColorImage {
+fn generate_gradien(
+    w: usize,
+    h: usize,
+    scale: f32,
+    seed: f32,
+    start_color: Color32,
+    end_color: Color32,
+) -> ColorImage {
     let mut pixels = Vec::with_capacity(w * h);
-    let start_color = Color32::from_rgb(24, 24, 37);
-    let end_color = Color32::from_rgb(180, 190, 254);
 
     for y in 0..h {
         let v = (y as f32 / h as f32) * scale;
