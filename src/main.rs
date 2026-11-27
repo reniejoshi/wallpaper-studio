@@ -6,8 +6,16 @@ use eframe::{
 use eframe::{NativeOptions, run_native};
 #[cfg(target_arch = "wasm32")]
 use eframe::{WebOptions, WebRunner, wasm_bindgen::JsCast};
+use image::{ImageFormat, RgbaImage};
+#[cfg(target_arch = "wasm32")]
+use js_sys::{Array, Uint8Array};
+#[cfg(not(target_arch = "wasm32"))]
+use std::fs::write;
+use std::io::Cursor;
+#[cfg(target_arch = "wasm32")]
 use wasm_bindgen_futures::spawn_local;
-use web_sys::{HtmlCanvasElement, window};
+#[cfg(target_arch = "wasm32")]
+use web_sys::{Blob, BlobPropertyBag, HtmlAnchorElement, HtmlCanvasElement, Url, window};
 
 struct WallpaperApp {
     scale: f32,
@@ -64,6 +72,19 @@ impl App for WallpaperApp {
                     image,
                     TextureOptions::LINEAR,
                 ));
+            }
+
+            if ui.button("Download 1080p png").clicked() {
+                let high_resolution_image = generate_gradient(
+                    1920,
+                    1080,
+                    self.scale,
+                    self.seed,
+                    self.start_color,
+                    self.end_color,
+                );
+                let png_bytes = encode_png(&high_resolution_image);
+                download_png(&png_bytes, "wallpaper-1080p.png");
             }
 
             if let Some(texture) = &self.texture {
@@ -124,4 +145,43 @@ fn generate_gradient(
         }
     }
     ColorImage::new([w, h], pixels)
+}
+
+fn encode_png(image: &ColorImage) -> Vec<u8> {
+    let mut raw_rgba = Vec::with_capacity(image.pixels.len() * 4);
+    for pixel in &image.pixels {
+        raw_rgba.extend_from_slice(&pixel.to_array());
+    }
+    let mut cursor = Cursor::new(Vec::new());
+    let rgba_image =
+        RgbaImage::from_raw(image.width() as u32, image.height() as u32, raw_rgba).unwrap();
+    rgba_image.write_to(&mut cursor, ImageFormat::Png).unwrap();
+    cursor.into_inner()
+}
+
+#[cfg(target_arch = "wasm32")]
+fn download_png(bytes: &[u8], filename: &str) {
+    let array = Uint8Array::from(bytes);
+    let parts = Array::of1(&array.buffer());
+    let opts = BlobPropertyBag::new();
+    opts.set_type("image/png");
+
+    let blob = Blob::new_with_u8_array_sequence_and_options(&parts, &opts).unwrap();
+    let url = Url::create_object_url_with_blob(&blob).unwrap();
+
+    let doc = window().unwrap().document().unwrap();
+    let a = doc
+        .create_element("a")
+        .unwrap()
+        .dyn_into::<HtmlAnchorElement>()
+        .unwrap();
+    a.set_href(&url);
+    a.set_download(filename);
+    a.click();
+    Url::revoke_object_url(&url).unwrap();
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn download_png(bytes: &[u8], filename: &str) {
+    write(filename, bytes).unwrap();
 }
